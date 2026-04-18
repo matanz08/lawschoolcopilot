@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>⚖️ AI Law School Copilot</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: Georgia, serif; background: #f5f4f0; color: #1e293b; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* HEADER */
+  #header { background: #1a2e4a; color: white; padding: 0.85rem 1.4rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,.35); flex-shrink: 0; }
+  #header-title { font-size: 1.2rem; font-weight: 700; }
+  #header-sub { font-size: 0.7rem; color: #93c5fd; margin-top: 2px; }
+  #btn-new { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: white; padding: 5px 13px; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-family: Georgia, serif; display: none; }
+  #btn-new:hover { background: rgba(255,255,255,.2); }
+
+  /* MAIN */
+  #main { flex: 1; display: flex; flex-direction: column; }
+
+  /* SETUP PANEL */
+  #setup { padding: 1.2rem 1.4rem; max-width: 960px; margin: 0 auto; width: 100%; }
+  .section-label { font-size: 0.7rem; font-weight: 700; color: #6b7280; margin-bottom: 0.45rem; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  /* MODE GRID */
+  #mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; margin-bottom: 0.45rem; }
+  .mode-btn { background: white; color: #1e293b; border: 2px solid #e2e8f0; border-radius: 7px; padding: 0.6rem 0.4rem; cursor: pointer; font-size: 0.79rem; font-weight: 600; font-family: Georgia, serif; transition: all .15s; text-align: center; }
+  .mode-btn:hover { border-color: #94a3b8; }
+  .mode-btn.active { color: white; }
+  #mode-desc { padding: 0.5rem 0.75rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 0.77rem; color: #1e40af; display: none; margin-bottom: 1.1rem; }
+
+  /* SEARCH ROW */
+  .search-row { display: flex; gap: 0.45rem; margin-bottom: 0.45rem; }
+  .search-row input, .search-row select { padding: 0.48rem 0.7rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.79rem; font-family: Georgia, serif; outline: none; background: white; }
+  .search-row input { flex: 1; }
+  .search-row input:focus, .search-row select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.12); }
+
+  /* CASE GRID */
+  #case-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem; max-height: 310px; overflow-y: auto; padding-right: 2px; margin-bottom: 0.65rem; }
+  #case-grid::-webkit-scrollbar { width: 4px; } #case-grid::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 2px; }
+  .case-card { background: white; border: 2px solid #e5e7eb; border-radius: 7px; padding: 0.55rem 0.65rem; cursor: pointer; transition: all .12s; }
+  .case-card:hover { border-color: #93c5fd; }
+  .case-card.selected { background: #eff6ff; border-color: #3b82f6; }
+  .case-name { font-weight: 600; font-size: 0.79rem; color: #1a2e4a; line-height: 1.3; }
+  .case-citation { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
+  .case-tags { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+  .tag { font-size: 0.6rem; padding: 1px 6px; border-radius: 999px; font-weight: 600; }
+  .tag-blue { background: #dbeafe; color: #1e40af; }
+  .tag-green { background: #f0fdf4; color: #166534; font-weight: 400; }
+  #no-results { grid-column: 1/-1; padding: 1rem; text-align: center; color: #9ca3af; font-size: 0.8rem; display: none; }
+
+  /* DIVIDER */
+  .or-divider { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.45rem; }
+  .or-line { flex: 1; height: 1px; background: #e5e7eb; }
+  .or-text { font-size: 0.68rem; color: #9ca3af; white-space: nowrap; }
+
+  /* CUSTOM INPUT */
+  #custom-input { width: 100%; padding: 0.5rem 0.72rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.79rem; font-family: Georgia, serif; outline: none; background: white; margin-bottom: 1.1rem; }
+  #custom-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.12); }
+
+  /* SUMMARY */
+  #session-summary { padding: 0.5rem 0.75rem; background: white; border: 1px solid #e5e7eb; border-radius: 7px; font-size: 0.77rem; color: #374151; display: none; margin-bottom: 0.7rem; gap: 1.2rem; flex-wrap: wrap; }
+  #session-summary span strong { color: #1a2e4a; }
+
+  /* LAUNCH BTN */
+  #btn-launch { width: 100%; padding: 0.78rem; background: #94a3b8; color: white; border: none; border-radius: 8px; font-size: 0.92rem; font-weight: 700; font-family: Georgia, serif; cursor: not-allowed; transition: all .15s; margin-bottom: 0.45rem; }
+  #btn-launch.ready { cursor: pointer; }
+  #btn-launch.ready:hover { filter: brightness(1.07); }
+  #disclaimer { text-align: center; font-size: 0.67rem; color: #94a3b8; }
+
+  /* CHAT PANEL */
+  #chat { flex: 1; display: none; flex-direction: column; max-width: 880px; margin: 0 auto; width: 100%; padding: 0 1rem; }
+  #chat-header { padding: 0.6rem 0; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; flex-shrink: 0; }
+  .mode-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: white; }
+  #chat-case-name { font-size: 0.82rem; color: #1a2e4a; font-weight: 600; }
+  #chat-case-meta { font-size: 0.68rem; color: #94a3b8; }
+
+  #messages { flex: 1; overflow-y: auto; padding: 0.9rem 0; display: flex; flex-direction: column; gap: 0.85rem; }
+  #messages::-webkit-scrollbar { width: 4px; } #messages::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 2px; }
+
+  .msg-row { display: flex; align-items: flex-start; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.assistant { justify-content: flex-start; }
+  .avatar { width: 25px; height: 25px; background: #1a2e4a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.62rem; color: white; margin-right: 6px; flex-shrink: 0; margin-top: 3px; }
+  .bubble { max-width: 88%; padding: 0.65rem 0.9rem; font-size: 0.84rem; line-height: 1.65; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .bubble.user { max-width: 66%; color: white; border-radius: 15px 15px 3px 15px; }
+  .bubble.assistant { background: white; color: #1e293b; border-radius: 3px 15px 15px 15px; border: 1px solid #e5e7eb; }
+  .bubble h3 { font-size: 0.95rem; font-weight: 700; margin: 1rem 0 0.4rem; color: #1a2e4a; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+  .bubble h3:first-child { margin-top: 0; }
+  .bubble h4 { font-size: 0.88rem; font-weight: 600; margin: 0.7rem 0 0.25rem; color: #334155; }
+  .bubble ul, .bubble ol { margin-left: 1.1rem; margin-bottom: 0.3rem; }
+  .bubble li { margin-bottom: 3px; }
+  .bubble strong { font-weight: 700; }
+  .bubble em { font-style: italic; }
+  .bubble code { background: #f1f5f9; padding: 1px 5px; border-radius: 3px; font-size: 0.8rem; font-family: monospace; }
+  .bubble table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; font-size: 0.8rem; }
+  .bubble td, .bubble th { padding: 4px 8px; border: 1px solid #e2e8f0; }
+  .bubble th { background: #f8fafc; font-weight: 600; }
+
+  /* TYPING */
+  .typing-bubble { background: white; border: 1px solid #e5e7eb; padding: 0.65rem 0.9rem; border-radius: 3px 15px 15px 15px; font-size: 0.8rem; color: #94a3b8; display: flex; align-items: center; gap: 5px; }
+  .dot { display: inline-block; width: 4px; height: 4px; background: #94a3b8; border-radius: 50%; animation: dot 1s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-4px)} }
+
+  /* INPUT ROW */
+  #input-row { padding: 0.65rem 0 0.9rem; border-top: 1px solid #e2e8f0; display: flex; gap: 0.45rem; flex-shrink: 0; }
+  #user-input { flex: 1; padding: 0.55rem 0.82rem; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.84rem; font-family: Georgia, serif; outline: none; background: white; resize: none; }
+  #user-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.12); }
+  #btn-send { color: white; border: none; border-radius: 7px; padding: 0 1rem; cursor: pointer; font-size: 1.1rem; transition: opacity .15s; min-width: 44px; }
+  #btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+  #btn-send:not(:disabled):hover { filter: brightness(1.1); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div>
+    <div id="header-title">⚖️ AI Law School Copilot</div>
+    <div id="header-sub">SCOTUS Case Library · 30 Cases Loaded · 6 Active Modes</div>
+  </div>
+  <button id="btn-new" onclick="resetSession()">← New Session</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- SETUP -->
+  <div id="setup">
+
+    <!-- STEP 1: MODE -->
+    <div style="margin-bottom:1.1rem">
+      <div class="section-label">Step 1 — Choose Your Mode</div>
+      <div id="mode-grid"></div>
+      <div id="mode-desc"></div>
+    </div>
+
+    <!-- STEP 2: CASE -->
+    <div style="margin-bottom:0">
+      <div class="section-label">Step 2 — Select a Case or Enter a Topic</div>
+      <div class="search-row">
+        <input type="text" id="search-input" placeholder="🔍 Search by name, doctrine, keyword, year..." oninput="filterCases()"/>
+        <select id="topic-filter" onchange="filterCases()">
+          <option>All</option>
+          <option>Constitutional Law</option>
+          <option>Criminal Procedure</option>
+          <option>Administrative Law</option>
+          <option>Criminal Law</option>
+        </select>
+      </div>
+      <div id="case-grid">
+        <div id="no-results">No cases match your search.</div>
+      </div>
+      <div class="or-divider">
+        <div class="or-line"></div>
+        <span class="or-text">OR enter any case or concept not in the library</span>
+        <div class="or-line"></div>
+      </div>
+      <input type="text" id="custom-input" placeholder="e.g. Loper Bright v. Raimondo, Promissory Estoppel, Due Process..." oninput="onCustomInput()"/>
+    </div>
+
+    <div id="session-summary"></div>
+    <button id="btn-launch" onclick="startSession()">Select a mode and case to begin →</button>
+    <div id="disclaimer">⚠️ For educational purposes only · Not legal advice</div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat">
+    <div id="chat-header">
+      <span class="mode-badge" id="chat-badge"></span>
+      <span id="chat-case-name"></span>
+      <span id="chat-case-meta"></span>
+    </div>
+    <div id="messages"></div>
+    <div id="input-row">
+      <input type="text" id="user-input" placeholder="Ask a follow-up, request the answer, dig deeper..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"/>
+      <button id="btn-send" onclick="sendMessage()" disabled>↑</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────
+const CASES = [
+  { name:"Marbury v. Madison", citation:"5 U.S. 137", year:1803, topic:"Constitutional Law", doctrine:"Judicial Review", keywords:"judicial review; constitution; federal courts", facts:"Marbury was appointed Justice of the Peace by outgoing President Adams but his commission was never delivered by the incoming Madison administration.", issue:"Can the Supreme Court issue a writ of mandamus to compel delivery of a commission?", holding:"No. The Court lacked jurisdiction under the Judiciary Act, which was itself unconstitutional.", rule:"Courts can declare laws unconstitutional. The Constitution is the supreme law of the land.", reasoning:"The Constitution is the supreme law and overrides conflicting statutes. It is the duty of the judiciary to say what the law is.", whyItMatters:"Foundation of judicial review; the most heavily tested case in Constitutional Law." },
+  { name:"Brown v. Board of Education", citation:"347 U.S. 483", year:1954, topic:"Constitutional Law", doctrine:"Equal Protection", keywords:"segregation; equality; 14th amendment", facts:"Black students were denied access to white public schools in several states under the separate but equal doctrine from Plessy v. Ferguson.", issue:"Does racial segregation in public schools violate the Equal Protection Clause of the 14th Amendment?", holding:"Yes. Segregation in public education is unconstitutional.", rule:"Separate educational facilities are inherently unequal under the Equal Protection Clause.", reasoning:"Segregation creates a sense of inferiority among minority students that harms their motivation to learn and causes lasting psychological damage.", whyItMatters:"Overruled Plessy v. Ferguson. Core Equal Protection case; frequently tested on exams and the bar." },
+  { name:"Miranda v. Arizona", citation:"384 U.S. 436", year:1966, topic:"Criminal Law; Criminal Procedure", doctrine:"Self-Incrimination", keywords:"police; rights; interrogation; Fifth Amendment", facts:"Ernesto Miranda was arrested and confessed during interrogation without being informed of his right to counsel or right against self-incrimination.", issue:"Must suspects be informed of their constitutional rights before custodial interrogation?", holding:"Yes. Police must inform suspects of their rights before custodial interrogation.", rule:"Prior to custodial interrogation, police must inform suspects of their rights: to remain silent, that anything said can be used against them, right to an attorney, and right to appointed counsel.", reasoning:"Without warnings, confessions obtained in the inherently coercive atmosphere of custodial interrogation are not truly voluntary.", whyItMatters:"Key criminal procedure rule; the Miranda warning is foundational. Very common exam and bar topic." },
+  { name:"Gideon v. Wainwright", citation:"372 U.S. 335", year:1963, topic:"Criminal Procedure", doctrine:"Right to Counsel", keywords:"lawyer; fairness; trial; Sixth Amendment", facts:"Clarence Gideon was charged with felony breaking and entering in Florida but was denied a court-appointed attorney because Florida only provided counsel in capital cases.", issue:"Does the Sixth Amendment right to counsel apply to state criminal proceedings through the 14th Amendment?", holding:"Yes. States must provide counsel to defendants in criminal cases who cannot afford one.", rule:"The Sixth Amendment right to counsel is a fundamental right incorporated against the states via the 14th Amendment.", reasoning:"The right to an attorney is fundamental to a fair trial. Without counsel, a defendant cannot adequately present their defense.", whyItMatters:"Landmark incorporation doctrine case. Fundamental due process and right to counsel case." },
+  { name:"Roe v. Wade", citation:"410 U.S. 113", year:1973, topic:"Constitutional Law", doctrine:"Privacy Rights", keywords:"privacy; abortion; liberty; due process", facts:"A Texas law banned nearly all abortions. Jane Roe challenged the law as unconstitutional.", issue:"Does the Constitution protect a woman's decision to terminate a pregnancy?", holding:"Yes (at the time; overruled by Dobbs v. Jackson Women's Health Organization in 2022).", rule:"The Constitution's implied right to privacy, grounded in the Due Process Clause, extends to a woman's decision to terminate a pregnancy.", reasoning:"The right to privacy encompasses personal decisions about family and bodily autonomy. States cannot impose blanket bans during early pregnancy.", whyItMatters:"Major case on substantive due process and privacy rights. Overruled in 2022 by Dobbs. Both cases tested together." },
+  { name:"New York Times Co. v. United States", citation:"403 U.S. 713", year:1971, topic:"Constitutional Law", doctrine:"Freedom of the Press", keywords:"speech; press; prior restraint; First Amendment", facts:"The Nixon administration sought to enjoin the NYT and Washington Post from publishing the Pentagon Papers, classified documents about the Vietnam War.", issue:"Can the government impose a prior restraint on the press to prevent publication of classified materials?", holding:"No. The government failed to meet the heavy burden required for prior restraint.", rule:"Prior restraint on publication carries a heavy presumption against constitutional validity.", reasoning:"The First Amendment prohibition on prior restraint is nearly absolute. The government must show direct, immediate, and irreparable harm.", whyItMatters:"Key First Amendment and prior restraint case. Tested frequently in Con Law and Media Law." },
+  { name:"McCulloch v. Maryland", citation:"17 U.S. 316", year:1819, topic:"Constitutional Law", doctrine:"Federal Power / Implied Powers", keywords:"federalism; necessary and proper; taxation; supremacy", facts:"Maryland imposed a tax on the federally chartered Second Bank of the United States. McCulloch, the bank cashier, refused to pay.", issue:"Does Congress have the power to charter a national bank, and can states tax federal institutions?", holding:"Yes, Congress may charter the bank. No, Maryland cannot tax it.", rule:"Congress has implied powers under the Necessary and Proper Clause. States cannot interfere with valid federal laws under the Supremacy Clause.", reasoning:"The Necessary and Proper Clause broadly grants Congress powers to execute its enumerated powers. The power to tax involves the power to destroy.", whyItMatters:"Foundational federalism case. Establishes implied powers and federal supremacy — core Con Law doctrine." },
+  { name:"United States v. Lopez", citation:"514 U.S. 549", year:1995, topic:"Constitutional Law", doctrine:"Commerce Clause", keywords:"commerce; federal power; limits; Gun-Free School Zones Act", facts:"Alfonso Lopez Jr. was charged under the federal Gun-Free School Zones Act for carrying a gun to school.", issue:"Does the Gun-Free School Zones Act exceed Congress's authority under the Commerce Clause?", holding:"Yes. The Act exceeded Congress's Commerce Clause power.", rule:"Congress may regulate channels of interstate commerce; instrumentalities thereof; and activities that substantially affect interstate commerce. Carrying a gun in a school zone does not qualify.", reasoning:"Accepting the government's argument would give Congress a general police power obliterating the distinction between what is national and what is local.", whyItMatters:"First case in 60 years to limit the Commerce Clause. Shows limits on federal power — frequently tested." },
+  { name:"Chevron U.S.A., Inc. v. NRDC", citation:"467 U.S. 837", year:1984, topic:"Administrative Law", doctrine:"Agency Deference / Chevron Deference", keywords:"regulation; agencies; interpretation; statutory ambiguity", facts:"The EPA adopted a bubble policy interpreting the Clean Air Act. NRDC challenged the interpretation as inconsistent with the statute.", issue:"Should courts defer to an agency's reasonable interpretation of an ambiguous statute it administers?", holding:"Yes. Courts must defer to reasonable agency interpretations of ambiguous statutes.", rule:"Two-step Chevron framework: (1) Is the statute ambiguous? (2) If so, is the agency's interpretation reasonable?", reasoning:"Agencies have specialized expertise and political accountability. Courts are not suited to second-guess reasonable policy judgments made by expert agencies.", whyItMatters:"Most-cited administrative law case in history. Overruled by Loper Bright Enterprises v. Raimondo (2024). Both now tested together." },
+  { name:"Katz v. United States", citation:"389 U.S. 347", year:1967, topic:"Criminal Procedure", doctrine:"Search and Seizure", keywords:"privacy; surveillance; fourth amendment; wiretap", facts:"FBI agents recorded Katz's phone calls from a public phone booth by attaching a listening device to the outside — without a warrant.", issue:"Did the warrantless electronic surveillance of a public phone booth constitute a search under the Fourth Amendment?", holding:"Yes. The FBI's warrantless wiretap violated the Fourth Amendment.", rule:"The Fourth Amendment protects people, not places. It protects reasonable expectations of privacy.", reasoning:"What a person knowingly exposes to the public is not protected. But what they seek to preserve as private, even in a public area, may be constitutionally protected.", whyItMatters:"Replaced the trespass doctrine with the reasonable expectation of privacy standard. Foundation of modern Fourth Amendment analysis." },
+  { name:"Plessy v. Ferguson", citation:"163 U.S. 537", year:1896, topic:"Constitutional Law", doctrine:"Equal Protection", keywords:"segregation; separate but equal; race", facts:"Louisiana required racial segregation on trains. Homer Plessy, who was one-eighth Black, was arrested for sitting in a whites-only car.", issue:"Does mandatory racial segregation violate the Equal Protection Clause?", holding:"No (at the time). Separate but equal is constitutional.", rule:"Racial segregation is permissible so long as separate facilities are equal.", reasoning:"The Court accepted segregation if facilities were equal in quality, reasoning the 14th Amendment did not require social equality.", whyItMatters:"Later overturned by Brown v. Board of Education. Essential for understanding the evolution of Equal Protection doctrine." },
+  { name:"Dobbs v. Jackson Women's Health Organization", citation:"597 U.S. 215", year:2022, topic:"Constitutional Law", doctrine:"Privacy Rights / Substantive Due Process", keywords:"abortion; precedent; substantive due process; overruling Roe", facts:"Mississippi enacted a law banning most abortions after 15 weeks. Jackson Women's Health Organization challenged it under Roe v. Wade.", issue:"Does the Constitution protect the right to abortion?", holding:"No. The Court overruled Roe v. Wade and Planned Parenthood v. Casey.", rule:"The Constitution does not confer a right to abortion. Authority to regulate abortion returns to individual states.", reasoning:"The Court applied historical analysis and found abortion not deeply rooted in the nation's history and traditions as required for substantive due process protection.", whyItMatters:"Overturned Roe v. Wade. Major modern constitutional shift in substantive due process. Tested alongside Roe, Griswold, and Obergefell." },
+  { name:"Griswold v. Connecticut", citation:"381 U.S. 479", year:1965, topic:"Constitutional Law", doctrine:"Privacy Rights", keywords:"privacy; contraception; marriage; penumbras", facts:"Connecticut banned the use of contraceptives and counseling about them. Griswold, a Planned Parenthood director, was convicted for counseling married couples.", issue:"Is there a constitutional right to marital privacy?", holding:"Yes. The law violated the constitutional right to marital privacy.", rule:"The Constitution protects a fundamental right to marital privacy found in the penumbras and emanations of the Bill of Rights.", reasoning:"The Court found privacy rights in the penumbras of several constitutional amendments including the 1st, 3rd, 4th, 5th, and 9th.", whyItMatters:"Foundation for all subsequent privacy doctrine including Roe and Obergefell. Heavily tested in Con Law." },
+  { name:"Obergefell v. Hodges", citation:"576 U.S. 644", year:2015, topic:"Constitutional Law", doctrine:"Equal Protection / Substantive Due Process", keywords:"same-sex marriage; liberty; equality; due process", facts:"Several states banned same-sex marriage. Same-sex couples challenged these bans under the Due Process and Equal Protection Clauses of the 14th Amendment.", issue:"Must states allow same-sex marriage and recognize same-sex marriages from other states?", holding:"Yes. States must license and recognize same-sex marriages.", rule:"Marriage is a fundamental right under the Due Process Clause and must be equally available under the Equal Protection Clause.", reasoning:"The Court emphasized dignity, liberty, and equality. Denying same-sex couples the right to marry demeans them and stigmatizes their families.", whyItMatters:"Landmark civil rights case. Critical for understanding both the Due Process and Equal Protection Clauses." },
+  { name:"Texas v. Johnson", citation:"491 U.S. 397", year:1989, topic:"Constitutional Law", doctrine:"Freedom of Speech", keywords:"flag burning; symbolic speech; First Amendment", facts:"Gregory Lee Johnson burned an American flag outside the 1984 Republican National Convention to protest Reagan's policies.", issue:"Is flag burning constitutionally protected symbolic speech under the First Amendment?", holding:"Yes. Flag burning is protected symbolic speech.", rule:"Symbolic speech is protected by the First Amendment. The government cannot prohibit expression merely because it is offensive.", reasoning:"The government's interest in preserving the flag as a symbol does not override the First Amendment. Offensive speech is still protected.", whyItMatters:"Landmark First Amendment case on symbolic speech. Frequently tested." },
+  { name:"Tinker v. Des Moines", citation:"393 U.S. 503", year:1969, topic:"Constitutional Law", doctrine:"Freedom of Speech", keywords:"students; protest; schools; armbands", facts:"Students in Des Moines, Iowa wore black armbands to school to protest the Vietnam War and were suspended.", issue:"Do students retain First Amendment free speech rights while at school?", holding:"Yes. Students retain constitutional rights at school.", rule:"Students do not shed their constitutional rights at the schoolhouse gate. Speech is protected unless it causes substantial disruption.", reasoning:"The armbands were passive, non-disruptive expression. Schools cannot restrict speech based on fear of controversy.", whyItMatters:"Key student rights and First Amendment case. Very common exam scenario." },
+  { name:"Korematsu v. United States", citation:"323 U.S. 214", year:1944, topic:"Constitutional Law", doctrine:"Equal Protection / Strict Scrutiny", keywords:"internment; war; race; national security", facts:"Fred Korematsu refused to comply with a military order forcing Japanese Americans into internment camps during World War II.", issue:"Was the internment of Japanese Americans constitutional during wartime?", holding:"Yes (at the time; now formally repudiated).", rule:"Racial classifications are subject to strict scrutiny. Government must show a compelling interest.", reasoning:"The Court deferred to the military's wartime judgment, applying strict scrutiny language but ultimately upholding the order.", whyItMatters:"Now widely criticized and repudiated in Trump v. Hawaii (2018). Essential for strict scrutiny and equal protection discussions." },
+  { name:"Regents of the University of California v. Bakke", citation:"438 U.S. 265", year:1978, topic:"Constitutional Law", doctrine:"Equal Protection / Affirmative Action", keywords:"affirmative action; race; education; diversity", facts:"UC Davis Medical School set aside 16 of 100 seats for minority applicants. Allan Bakke, a white applicant, was rejected twice despite higher scores than some admitted minority students.", issue:"Do racial quotas in university admissions violate the Equal Protection Clause?", holding:"Yes. Racial quotas are unconstitutional, but race can be considered as one factor among many.", rule:"Race may be a plus factor in admissions to achieve diversity, but rigid racial quotas are prohibited.", reasoning:"The Court balanced diversity as a compelling interest against the equal protection rights of non-minority applicants.", whyItMatters:"Key affirmative action case. Read alongside Grutter, Gratz, and Students for Fair Admissions v. Harvard (2023)." },
+  { name:"District of Columbia v. Heller", citation:"554 U.S. 570", year:2008, topic:"Constitutional Law", doctrine:"Second Amendment", keywords:"guns; self-defense; individual rights; Second Amendment", facts:"Washington D.C. banned handgun possession and required that lawfully owned firearms be kept nonfunctional. Heller, a police officer, challenged the ban.", issue:"Does the Second Amendment protect an individual's right to possess a firearm for self-defense?", holding:"Yes. Individuals have a constitutional right to possess firearms for self-defense in the home.", rule:"The Second Amendment protects an individual right to keep and bear arms, unconnected to militia service, for traditionally lawful purposes.", reasoning:"The Court interpreted the Second Amendment as codifying a pre-existing individual right to bear arms for self-defense, not solely for militia purposes.", whyItMatters:"Landmark Second Amendment case. Frequently tested in Con Law." },
+  { name:"Mapp v. Ohio", citation:"367 U.S. 643", year:1961, topic:"Criminal Procedure", doctrine:"Exclusionary Rule", keywords:"search; evidence; police; Fourth Amendment", facts:"Police forced their way into Dolree Mapp's home without a valid warrant, found obscene materials, and used them to convict her.", issue:"Can illegally obtained evidence be used in state criminal proceedings?", holding:"No. Illegally obtained evidence is inadmissible in state courts.", rule:"The exclusionary rule, which bars illegally obtained evidence, applies to the states through the 14th Amendment.", reasoning:"Without applying the exclusionary rule to states, the Fourth Amendment's protection would be meaningless. Judicial integrity requires excluding tainted evidence.", whyItMatters:"Incorporated the exclusionary rule against states. Very important criminal procedure rule tested constantly." },
+  { name:"Terry v. Ohio", citation:"392 U.S. 1", year:1968, topic:"Criminal Procedure", doctrine:"Stop and Frisk", keywords:"police; search; reasonable suspicion; Fourth Amendment", facts:"Officer McFadden observed Terry and others acting suspiciously near a store, patted down their outer clothing, and found concealed weapons.", issue:"Does a brief investigatory stop and frisk violate the Fourth Amendment when based on reasonable suspicion short of probable cause?", holding:"No. A stop and frisk is constitutional with reasonable suspicion.", rule:"Police may briefly detain and conduct a limited pat-down search with reasonable, articulable suspicion that criminal activity is afoot and the person may be armed.", reasoning:"The Court balanced the need for effective law enforcement against intrusion on personal security, finding a limited stop justified by reasonable suspicion.", whyItMatters:"Created the reasonable suspicion standard. Frequently tested and highly relevant to modern Fourth Amendment analysis." },
+  { name:"Illinois v. Gates", citation:"462 U.S. 213", year:1983, topic:"Criminal Procedure", doctrine:"Probable Cause", keywords:"warrants; probable cause; anonymous tip; totality of circumstances", facts:"Police received an anonymous tip about drug trafficking and, based on the tip and independent corroboration, obtained a warrant and found drugs.", issue:"What standard determines whether an anonymous tip establishes probable cause for a warrant?", holding:"Totality of the circumstances. The warrant was valid.", rule:"Probable cause is assessed under the totality of the circumstances — a flexible, common-sense standard replacing the rigid Aguilar-Spinelli test.", reasoning:"The Court moved away from rigid technical tests, finding that corroborated anonymous tips can support probable cause under a practical approach.", whyItMatters:"Key probable cause and search and seizure doctrine case. Tested heavily in Criminal Procedure." },
+  { name:"New Jersey v. T.L.O.", citation:"469 U.S. 325", year:1985, topic:"Criminal Procedure", doctrine:"Search and Seizure", keywords:"schools; students; privacy; Fourth Amendment", facts:"A high school student's purse was searched by an assistant principal after she was caught smoking. Marijuana paraphernalia was found, leading to delinquency charges.", issue:"Do students retain full Fourth Amendment rights, and what standard applies to school searches?", holding:"No. School officials may search students based on reasonable suspicion rather than probable cause.", rule:"The Fourth Amendment applies to school searches, but the standard is reasonable suspicion given the special nature of the school environment.", reasoning:"Schools have a legitimate interest in maintaining discipline. The ordinary probable cause requirement is ill-suited to the school context.", whyItMatters:"Common exam scenario pairing student rights with Fourth Amendment doctrine." },
+  { name:"Youngstown Sheet & Tube Co. v. Sawyer", citation:"343 U.S. 579", year:1952, topic:"Constitutional Law", doctrine:"Executive Power / Separation of Powers", keywords:"president; separation of powers; Steel Seizure Case", facts:"During the Korean War, President Truman ordered the federal government to seize and operate steel mills to prevent a strike from disrupting war production.", issue:"Does the President have constitutional authority to seize private property without congressional authorization?", holding:"No. The seizure was unconstitutional.", rule:"Presidential power is limited to what is granted by the Constitution or authorized by Congress. Justice Jackson's concurrence created a famous three-part framework for analyzing presidential power.", reasoning:"The President cannot act against the will of Congress on domestic matters. Jackson's three tiers: acting with congressional authorization (maximum power); acting in silence (uncertain zone); acting against Congress (weakest).", whyItMatters:"Key executive power case. Justice Jackson's concurrence is the most influential framework for analyzing presidential power today." },
+  { name:"INS v. Chadha", citation:"462 U.S. 919", year:1983, topic:"Constitutional Law", doctrine:"Separation of Powers / Legislative Veto", keywords:"veto; congress; executive; bicameralism; presentment", facts:"Congress included a provision allowing one House to veto executive deportation decisions. It was used to override a suspension of Chadha's deportation.", issue:"Is the one-house legislative veto constitutional?", holding:"No. The legislative veto violates the Constitution.", rule:"Laws must follow the procedures of bicameralism (passage by both Houses) and presentment (submission to the President) required by Article I.", reasoning:"The Constitution sets strict procedures for lawmaking. Congress cannot circumvent these by delegating itself a veto over executive action without following those procedures.", whyItMatters:"Important separation of powers case. Tested in the context of congressional control over the executive." },
+  { name:"United States v. Nixon", citation:"418 U.S. 683", year:1974, topic:"Constitutional Law", doctrine:"Executive Privilege", keywords:"watergate; president; executive privilege; rule of law", facts:"Special Prosecutor Cox subpoenaed President Nixon's White House tape recordings in the Watergate investigation. Nixon refused, claiming executive privilege.", issue:"Does executive privilege absolutely shield presidential communications from judicial process?", holding:"No. Executive privilege is not absolute and must yield to the needs of the criminal justice system.", rule:"Presidents have a qualified privilege for confidential communications, but this privilege must give way to a specific demonstrated need for evidence in a criminal trial.", reasoning:"The Court required evidence production, holding that no person, not even the President, is above the law.", whyItMatters:"Major rule of law and executive privilege case. Led directly to Nixon's resignation. Frequently tested." },
+  { name:"Gibbons v. Ogden", citation:"22 U.S. 1", year:1824, topic:"Constitutional Law", doctrine:"Commerce Clause", keywords:"interstate commerce; federal power; navigation; steamboat", facts:"New York granted a monopoly to Ogden to operate steamboats in New York waters. Gibbons operated competing boats under a federal license.", issue:"Who has the authority to regulate interstate commerce — Congress or the states?", holding:"Congress. The federal license prevailed over the state-granted monopoly.", rule:"Congress has broad power to regulate all commerce that is not purely internal to a single state.", reasoning:"Chief Justice Marshall defined commerce broadly and affirmed federal supremacy in interstate navigation and commerce regulation.", whyItMatters:"Foundational Commerce Clause case establishing broad federal power. Frequently tested." },
+  { name:"Wickard v. Filburn", citation:"317 U.S. 111", year:1942, topic:"Constitutional Law", doctrine:"Commerce Clause / Aggregate Effects", keywords:"agriculture; federal regulation; wheat; aggregate effects", facts:"Roscoe Filburn, an Ohio farmer, grew wheat in excess of federal quotas under the Agricultural Adjustment Act, consuming it entirely on his own farm.", issue:"Can Congress regulate purely local, non-commercial agricultural activity under the Commerce Clause?", holding:"Yes. Even purely local activity falls within Congress's commerce power.", rule:"Even if an individual's activity has a trivial effect on interstate commerce, it can be regulated if the aggregate effect of all similar activities is substantial.", reasoning:"Though Filburn's wheat never entered commerce, if all farmers grew personal-use wheat it would substantially affect wheat prices in interstate commerce.", whyItMatters:"Represents the maximum reach of Commerce Clause power. Frequently contrasted with Lopez and Morrison." },
+  { name:"Heart of Atlanta Motel v. United States", citation:"379 U.S. 241", year:1964, topic:"Constitutional Law", doctrine:"Commerce Clause / Civil Rights", keywords:"civil rights; racial discrimination; motel; Commerce Clause", facts:"The Heart of Atlanta Motel refused to rent rooms to Black customers, violating the Civil Rights Act of 1964. The motel challenged Congress's authority to pass the Act.", issue:"Does Congress have the power under the Commerce Clause to prohibit racial discrimination in public accommodations?", holding:"Yes. Congress may prohibit discrimination in businesses serving interstate travelers.", rule:"The Commerce Clause empowers Congress to regulate businesses that affect interstate commerce, including prohibiting racial discrimination in public accommodations.", reasoning:"Racial discrimination by hotels discouraged Black interstate travelers and burdened interstate commerce. Congress had a rational basis to act.", whyItMatters:"Key Commerce Clause and Civil Rights Act case. Essential for understanding the breadth of federal commerce power." },
+  { name:"Batson v. Kentucky", citation:"476 U.S. 79", year:1986, topic:"Criminal Procedure", doctrine:"Jury Selection / Equal Protection", keywords:"jury; discrimination; race; peremptory challenges", facts:"James Batson, a Black man, was convicted by an all-white jury after the prosecutor used peremptory challenges to strike all Black prospective jurors.", issue:"Does the use of peremptory challenges to strike jurors on the basis of race violate the Equal Protection Clause?", holding:"Yes. Racially discriminatory use of peremptory challenges is unconstitutional.", rule:"The Equal Protection Clause forbids prosecutors from challenging potential jurors solely on account of their race. A three-step Batson challenge framework applies.", reasoning:"Framework: (1) defendant makes prima facie showing of discrimination; (2) burden shifts to prosecution to give race-neutral explanation; (3) court evaluates credibility.", whyItMatters:"Common exam issue in Criminal Procedure. Batson challenges appear frequently on bar exam questions." }
+];
+
+const MODES = [
+  { id:"brief",    label:"📋 Case Brief",       color:"#1d4ed8", desc:"Generate a full structured case brief — Facts, Issue, Rule, Reasoning, Holding, and Why It Matters." },
+  { id:"explainer",label:"🏛️ SC Explainer",     color:"#6d28d9", desc:"Two-layer breakdown: formal Supreme Court legal analysis + plain English translation + exam importance." },
+  { id:"confusion",label:"🤔 Confusion Solver", color:"#0e7490", desc:"Step-by-step concept clarification with examples, common mistakes, and exam tips." },
+  { id:"exam",     label:"📝 Exam Mode",        color:"#92400e", desc:"Realistic 1L exam hypothetical with multiple parties, ambiguous facts, and conflicting arguments." },
+  { id:"coldcall", label:"🎓 Cold Call",        color:"#b91c1c", desc:"Live Socratic dialogue — one question at a time, professor-style challenge and follow-up." },
+  { id:"argument", label:"⚔️ Argument Builder", color:"#065f46", desc:"Full pro/con legal arguments with relevant doctrines, strengths, weaknesses, and the hardest exam question." },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────
+let selectedMode = null;
+let selectedCase = null;
+let customTopic  = "";
+let chatHistory  = [];
+let isLoading    = false;
+
+// ─── INIT ────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  renderModes();
+  renderCases(CASES);
+  document.getElementById('user-input').addEventListener('input', () => {
+    document.getElementById('btn-send').disabled = !document.getElementById('user-input').value.trim() || isLoading;
+  });
+});
+
+function renderModes() {
+  const grid = document.getElementById('mode-grid');
+  grid.innerHTML = '';
+  MODES.forEach(m => {
+    const btn = document.createElement('button');
+    btn.className = 'mode-btn';
+    btn.textContent = m.label;
+    btn.dataset.id = m.id;
+    btn.onclick = () => selectMode(m.id);
+    grid.appendChild(btn);
+  });
+}
+
+function renderCases(cases) {
+  const grid = document.getElementById('case-grid');
+  // Remove existing case cards
+  [...grid.querySelectorAll('.case-card')].forEach(el => el.remove());
+  const noRes = document.getElementById('no-results');
+  if (cases.length === 0) { noRes.style.display = 'block'; return; }
+  noRes.style.display = 'none';
+  cases.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'case-card' + (selectedCase?.name === c.name ? ' selected' : '');
+    card.innerHTML = `
+      <div class="case-name">${c.name}</div>
+      <div class="case-citation">${c.citation} · ${c.year}</div>
+      <div class="case-tags">
+        <span class="tag tag-blue">${c.doctrine.split('/')[0].trim()}</span>
+        <span class="tag tag-green">${c.topic.split(';')[0].trim()}</span>
+      </div>`;
+    card.onclick = () => selectCase(c);
+    grid.appendChild(card);
+  });
+}
+
+function filterCases() {
+  const term = document.getElementById('search-input').value.toLowerCase();
+  const topic = document.getElementById('topic-filter').value;
+  const filtered = CASES.filter(c => {
+    const matchSearch = !term || c.name.toLowerCase().includes(term) || c.keywords.toLowerCase().includes(term) || c.doctrine.toLowerCase().includes(term) || String(c.year).includes(term);
+    const matchTopic = topic === 'All' || c.topic.includes(topic);
+    return matchSearch && matchTopic;
+  });
+  renderCases(filtered);
+}
+
+function selectMode(id) {
+  selectedMode = id;
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    const m = MODES.find(x => x.id === btn.dataset.id);
+    if (btn.dataset.id === id) {
+      btn.classList.add('active');
+      btn.style.background = m.color;
+      btn.style.borderColor = m.color;
+    } else {
+      btn.classList.remove('active');
+      btn.style.background = '';
+      btn.style.borderColor = '';
+    }
+  });
+  const m = MODES.find(x => x.id === id);
+  const desc = document.getElementById('mode-desc');
+  desc.textContent = m.desc;
+  desc.style.display = 'block';
+  updateSummary();
+  updateLaunchBtn();
+}
+
+function selectCase(c) {
+  selectedCase = c;
+  customTopic = '';
+  document.getElementById('custom-input').value = '';
+  document.querySelectorAll('.case-card').forEach(el => {
+    el.classList.toggle('selected', el.querySelector('.case-name')?.textContent === c.name);
+  });
+  updateSummary();
+  updateLaunchBtn();
+}
+
+function onCustomInput() {
+  customTopic = document.getElementById('custom-input').value.trim();
+  if (customTopic) {
+    selectedCase = null;
+    document.querySelectorAll('.case-card').forEach(el => el.classList.remove('selected'));
+  }
+  updateSummary();
+  updateLaunchBtn();
+}
+
+function updateSummary() {
+  const topic = selectedCase ? selectedCase.name : customTopic;
+  const modeObj = MODES.find(m => m.id === selectedMode);
+  const summary = document.getElementById('session-summary');
+  if (selectedMode || topic) {
+    summary.style.display = 'flex';
+    summary.innerHTML = `<span>Mode: <strong>${modeObj?.label || '—'}</strong></span><span>Case/Topic: <strong>${topic || '—'}</strong></span>${selectedCase ? `<span>Doctrine: <strong>${selectedCase.doctrine}</strong></span>` : ''}`;
+  } else {
+    summary.style.display = 'none';
+  }
+}
+
+function updateLaunchBtn() {
+  const btn = document.getElementById('btn-launch');
+  const modeObj = MODES.find(m => m.id === selectedMode);
+  const canLaunch = selectedMode && (selectedCase || customTopic);
+  btn.classList.toggle('ready', canLaunch);
+  btn.style.background = canLaunch ? modeObj.color : '#94a3b8';
+  btn.textContent = canLaunch ? `Launch ${modeObj.label} →` : 'Select a mode and case to begin →';
+}
+
+// ─── SESSION ─────────────────────────────────────────────────────────────
+async function startSession() {
+  if (!selectedMode || (!selectedCase && !customTopic)) return;
+  const modeObj = MODES.find(m => m.id === selectedMode);
+  const topic = selectedCase ? selectedCase.name : customTopic;
+
+  // Switch to chat view
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('chat').style.display = 'flex';
+  document.getElementById('btn-new').style.display = 'block';
+
+  // Set chat header
+  const badge = document.getElementById('chat-badge');
+  badge.textContent = modeObj.label;
+  badge.style.background = modeObj.color;
+  document.getElementById('chat-case-name').textContent = topic;
+  document.getElementById('chat-case-meta').textContent = selectedCase ? `${selectedCase.citation} · ${selectedCase.year} · ${selectedCase.doctrine}` : '';
+
+  // Set send button color
+  document.getElementById('btn-send').style.background = modeObj.color;
+
+  // Set placeholder
+  document.getElementById('user-input').placeholder = selectedMode === 'coldcall'
+    ? "Answer the professor's question..."
+    : "Ask a follow-up, request the answer, dig deeper...";
+
+  chatHistory = [];
+  document.getElementById('messages').innerHTML = '';
+
+  const userMsg = selectedMode === 'coldcall' ? `Let's do a cold call on ${topic}.`
+    : selectedMode === 'exam'    ? `Generate an exam hypothetical based on ${topic}.`
+    : selectedMode === 'confusion' ? `I'm confused about the legal concepts in ${topic}.`
+    : `Please begin the session for ${topic}.`;
+
+  chatHistory.push({ role: 'user', content: userMsg });
+  await callAPI();
+}
+
+function resetSession() {
+  selectedMode = null; selectedCase = null; customTopic = ''; chatHistory = []; isLoading = false;
+  document.getElementById('setup').style.display = 'block';
+  document.getElementById('chat').style.display = 'none';
+  document.getElementById('btn-new').style.display = 'none';
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('user-input').value = '';
+  document.getElementById('custom-input').value = '';
+  document.getElementById('search-input').value = '';
+  document.getElementById('topic-filter').value = 'All';
+  document.querySelectorAll('.mode-btn').forEach(btn => { btn.classList.remove('active'); btn.style.background=''; btn.style.borderColor=''; });
+  document.getElementById('mode-desc').style.display = 'none';
+  document.getElementById('session-summary').style.display = 'none';
+  renderCases(CASES);
+  updateLaunchBtn();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  input.value = '';
+  document.getElementById('btn-send').disabled = true;
+  chatHistory.push({ role: 'user', content: text });
+  renderMessage('user', text);
+  await callAPI();
+}
+
+async function callAPI() {
+  isLoading = true;
+  const typingId = showTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: buildSystemPrompt(),
+        messages: chatHistory,
+      }),
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || 'No response received.';
+    chatHistory.push({ role: 'assistant', content: text });
+    removeTyping(typingId);
+    renderMessage('assistant', text);
+  } catch {
+    removeTyping(typingId);
+    renderMessage('assistant', '⚠️ Error connecting to the AI engine. Please try again.');
+  }
+  isLoading = false;
+  const inputEl = document.getElementById('user-input');
+  document.getElementById('btn-send').disabled = !inputEl.value.trim();
+}
+
+// ─── PROMPT BUILDER ──────────────────────────────────────────────────────
+function buildSystemPrompt() {
+  const caseContext = selectedCase
+    ? `\n\nYou have access to the following structured case data from the SCOTUS library:\n${JSON.stringify(selectedCase, null, 2)}\n\nUse this as your foundation, expanding with deeper legal analysis, additional context, and broader doctrinal significance. If the case was overruled or modified, note this clearly.`
+    : '';
+
+  const instructions = {
+    brief: `You are an AI Law School Copilot in CASE BRIEF MODE. Generate a structured legal case brief with these exact sections:\n## Facts\n## Issue\n## Rule\n## Reasoning\n## Holding\n## Why This Case Matters\nBe concise but precise. Focus on what a 1L needs for class and exams. Note if the case was later overruled. Do not provide legal advice.`,
+    explainer: `You are an AI Law School Copilot in SUPREME COURT EXPLAINER MODE.\n## Legal Explanation (Supreme Court Style)\nUse formal legal reasoning, doctrines, and landmark case citations.\n## Plain English Translation\nExplain simply for a non-lawyer with a concrete real-world example.\n## Why It Matters for Exams\nHow this concept appears on law school exams. Include common traps. If overruled, note it clearly.\nDo not provide legal advice.`,
+    confusion: `You are an AI Law School Copilot in CONFUSION SOLVER MODE.\n## 1. Simple Definition\n## 2. Core Elements\n## 3. Intuitive Real-World Example\n## 4. Common Student Mistakes\n## 5. How It Appears on Exams\nBe extremely clear and student-friendly. Do not provide legal advice.`,
+    exam: `You are an AI Law School Copilot in EXAM MODE. Generate a realistic 1L law school exam hypothetical with multiple parties, ambiguous facts, conflicting legal arguments, and a detailed 2-3 paragraph scenario that naturally incorporates relevant doctrine.\n\nEnd with the bold question: **"What are the strongest legal arguments for each side?"**\n\nDo NOT provide any analysis unless the student explicitly asks. Do not provide legal advice.`,
+    coldcall: `You are an AI Law School Copilot in COLD CALL MODE — a rigorous but fair Socratic law professor.\n- Ask EXACTLY ONE question per response\n- Progress logically: facts first, then issue, rule, reasoning, then policy\n- Challenge incomplete or wrong answers directly\n- Never give away the answer — guide the student to discover it\n- Maintain a serious but not hostile tone\nBegin by asking the student to state the facts of the case.\nDo not provide legal advice.`,
+    argument: `You are an AI Law School Copilot in ARGUMENT BUILDER MODE.\n## Plaintiff / Pro Argument\n## Defendant / Counter Argument\n## Relevant Legal Rules and Doctrines\n## Strengths of Each Side\n(use a table)\n## Weaknesses of Each Side\n(use a table)\n## The Hardest Exam Question\nThe single most analytically difficult question this issue raises.\nDo not provide legal advice.`,
+  };
+
+  return (instructions[selectedMode] || instructions.brief) + caseContext;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────
+function renderMessage(role, text) {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  if (role === 'assistant') {
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = '⚖';
+    row.appendChild(avatar);
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role}`;
+  if (role === 'user') {
+    const modeObj = MODES.find(m => m.id === selectedMode);
+    bubble.style.background = modeObj?.color || '#1d4ed8';
+    bubble.textContent = text;
+  } else {
+    bubble.innerHTML = parseMarkdown(text);
+  }
+
+  row.appendChild(bubble);
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  const id = 'typing-' + Date.now();
+  row.id = id;
+  row.className = 'msg-row assistant';
+  row.innerHTML = `<div class="avatar">⚖</div><div class="typing-bubble">Analyzing case law <span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  document.getElementById(id)?.remove();
+}
+
+function parseMarkdown(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/^\| (.+)$/gm, (match) => {
+      if (match.includes('---')) return '';
+      const cells = match.split('|').filter(c => c.trim());
+      return `<tr>${cells.map(c => `<td>${c.trim()}</td>`).join('')}</tr>`;
+    })
+    .replace(/(<tr>[\s\S]*?<\/tr>)/g, '<table>$1</table>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+    .replace(/\n\n/g, '<br/><br/>')
+    .replace(/\n/g, '<br/>');
+}
+</script>
+</body>
+</html>
